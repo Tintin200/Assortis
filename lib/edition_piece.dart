@@ -9,6 +9,7 @@ import 'package:google_mlkit_subject_segmentation/google_mlkit_subject_segmentat
 
 import 'couleurs.dart';
 import 'db.dart';
+import 'detection_type.dart';
 import 'models/piece.dart';
 
 // Couleurs proposées en plus de celle détectée sur la photo, si la détection se trompe.
@@ -28,7 +29,7 @@ const _palette = <Color>[
   Colors.purple,
 ];
 
-/// Ajout (photo puis formulaire) ou modification d'une pièce existante. Renvoie true si une pièce a été enregistrée.
+/// Ajout (photo puis formulaire) ou modification d'une pièce existante. Renvoie la pièce enregistrée, ou null.
 class EditionPiece extends StatefulWidget {
   final Piece? piece; // null = ajout
   const EditionPiece({super.key, this.piece});
@@ -44,6 +45,9 @@ class _EditionPieceState extends State<EditionPiece> {
   bool _analyse = false; // détourage + couleur en cours
   late bool _detoure = widget.piece != null; // false = afficher l'avertissement
   bool _enregistre = false;
+  late bool _typeChoisi =
+      widget.piece != null; // choisi à la main : ne plus le deviner
+  bool _typeInconnu = false;
   Color? _couleurDetectee;
 
   late PieceType _type = widget.piece?.type ?? PieceType.haut;
@@ -99,8 +103,13 @@ class _EditionPieceState extends State<EditionPiece> {
     setState(() => _photo = png ?? chemin);
     final couleur =
         await couleurDominanteFichier(await File(png ?? chemin).readAsBytes());
+    final type = _typeChoisi ? null : await detecterType(png ?? chemin);
     if (!mounted) return;
     setState(() {
+      if (!_typeChoisi) {
+        _type = type ?? PieceType.haut;
+        _typeInconnu = type == null;
+      }
       _detoure = png != null;
       if (couleur != null) _couleur = _couleurDetectee = couleur;
       _analyse = false;
@@ -173,7 +182,7 @@ class _EditionPieceState extends State<EditionPiece> {
     if (ancienne != null && ancienne.photoPath != piece.photoPath) {
       File(ancienne.photoPath).delete().ignore();
     }
-    if (mounted) Navigator.pop(context, true);
+    if (mounted) Navigator.pop(context, piece);
   }
 
   @override
@@ -233,19 +242,27 @@ class _EditionPieceState extends State<EditionPiece> {
           const Row(children: [
             CircularProgressIndicator(),
             SizedBox(width: 12),
-            Text('Détourage et détection de la couleur…'),
+            Text('Détourage, détection de la couleur et du type…'),
           ])
         else if (!_detoure)
           const Text('Détourage impossible, photo gardée telle quelle. '
               '(Le modèle ML Kit se télécharge au premier usage : réessayez dans un moment.)'),
         DropdownButtonFormField<PieceType>(
           value: _type,
-          decoration: const InputDecoration(labelText: 'Type'),
+          decoration: InputDecoration(
+              labelText: 'Type',
+              helperText: _typeInconnu
+                  ? 'Type non reconnu : vérifiez ce choix.'
+                  : null),
           items: [
             for (final t in PieceType.values)
               DropdownMenuItem(value: t, child: Text(t.name))
           ],
-          onChanged: (t) => setState(() => _type = t!),
+          onChanged: (t) => setState(() {
+            _type = t!;
+            _typeChoisi = true;
+            _typeInconnu = false;
+          }),
         ),
         const SizedBox(height: 16),
         Text(_couleurDetectee != null

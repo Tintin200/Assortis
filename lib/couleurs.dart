@@ -47,3 +47,32 @@ Future<Color?> couleurDominanteFichier(Uint8List octets) async {
   image.dispose();
   return data == null ? null : couleurDominante(data.buffer.asUint8List());
 }
+
+const _noms = <String, Color>{
+  'noir': Color(0xFF000000),
+  'blanc': Color(0xFFFFFFFF),
+  'gris': Color(0xFF9E9E9E),
+  'crème': Color(0xFFEDE3CE),
+  'beige': Color(0xFFD8C3A5),
+  'marron': Color(0xFF6B4F2A),
+  'marine': Color(0xFF1E2A47),
+  'bleu': Color(0xFF2196F3),
+  'rouge': Color(0xFFE53935),
+  'rose': Color(0xFFE91E63),
+  'orange': Color(0xFFFF9800),
+  'jaune': Color(0xFFFFEB3B),
+  'vert': Color(0xFF4CAF50),
+  'violet': Color(0xFF9C27B0),
+};
+
+/// Nom français de la couleur connue la plus proche.
+String nomCouleur(Color c) {
+  int ecart(Color d) {
+    final r = c.red - d.red, v = c.green - d.green, b = c.blue - d.blue;
+    return r * r + v * v + b * b;
+  }
+
+  return _noms.entries
+      .reduce((a, b) => ecart(a.value) <= ecart(b.value) ? a : b)
+      .key;
+}

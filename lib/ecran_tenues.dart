@@ -8,14 +8,16 @@ import 'tenues.dart';
 
 class EcranTenues extends StatefulWidget {
   final List<Piece> gardeRobe;
-  const EcranTenues({super.key, required this.gardeRobe});
+  final bool favoris; // ouvrir directement sur les favoris
+  const EcranTenues({super.key, required this.gardeRobe, this.favoris = false});
 
   @override
   State<EcranTenues> createState() => _EcranTenuesState();
 }
 
 class _EcranTenuesState extends State<EcranTenues> {
-  Saison? _saison = saisonDe(DateTime.now()); // null = favoris
+  late Saison? _saison =
+      widget.favoris ? null : saisonDe(DateTime.now()); // null = favoris
   late List<List<Piece>> _tenues;
   Set<String> _favoris = {};
   int _i = 0;
@@ -24,7 +26,9 @@ class _EcranTenuesState extends State<EcranTenues> {
   void initState() {
     super.initState();
     _generer();
-    _chargerFavoris();
+    _chargerFavoris().then((_) {
+      if (mounted && widget.favoris) setState(_generer);
+    });
   }
 
   Future<void> _chargerFavoris() async {
