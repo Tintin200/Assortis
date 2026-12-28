@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import 'composants.dart';
 import 'couleurs.dart';
 import 'db.dart';
 import 'ecran_tenues.dart';
@@ -183,7 +184,7 @@ class _AccueilState extends State<Accueil> {
       Positioned(
         left: 6,
         top: 46,
-        child: _photo(
+        child: PhotoEncadree(
           angle: 0.07,
           largeur: 175,
           hauteur: 222,
@@ -272,39 +273,6 @@ class _AccueilState extends State<Accueil> {
           ),
       ]);
 
-  /// Photo encadrée de blanc, penchée, avec son étiquette noire.
-  Widget _photo(
-          {required double angle,
-          required double largeur,
-          required double hauteur,
-          required String etiquette,
-          required Widget image}) =>
-      Transform.rotate(
-        angle: angle,
-        child: Container(
-          width: largeur,
-          height: hauteur,
-          padding: const EdgeInsets.all(7),
-          decoration: relief(Colors.white, 16),
-          child: Stack(fit: StackFit.expand, children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: ColoredBox(color: const Color(0xFFF2F1EF), child: image),
-            ),
-            Positioned(
-              left: 4,
-              bottom: 4,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                    color: encre, borderRadius: BorderRadius.circular(20)),
-                child: Text(etiquette, style: sans(9, 800, citron)),
-              ),
-            ),
-          ]),
-        ),
-      );
-
   Widget _bandeau() {
     String n(int nombre, String mot) => '$nombre $mot${nombre > 1 ? 's' : ''}';
     final texte = '${n(_pieces.length, 'pièce')} ✦ '
@@ -367,47 +335,22 @@ class _AccueilState extends State<Accueil> {
         label: p.type.name,
         child: GestureDetector(
           onTap: () => _aller(FichePiece(piece: p)),
-          child: _photo(
+          child: PhotoEncadree(
             angle: angle,
-            largeur: 104,
-            hauteur: 124,
             etiquette: p.type.name.toUpperCase(),
             image: Image.file(File(p.photoPath), fit: BoxFit.contain),
           ),
         ),
       );
 
-  Widget _navigation() {
-    Widget bouton(IconData icone, String nom, VoidCallback action,
-            {Color? fond, Color couleur = creme, double taille = 48}) =>
-        Container(
-          width: taille,
-          height: taille,
-          decoration: BoxDecoration(color: fond, shape: BoxShape.circle),
-          child: IconButton(
-              tooltip: nom,
-              color: couleur,
-              icon: Icon(icone),
-              onPressed: action),
-        );
-    return Container(
-      height: 76,
-      padding: const EdgeInsets.symmetric(horizontal: 10), // tient à 320 dp
-      decoration: relief(encre, 40),
-      child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        bouton(Icons.home, 'Accueil', _charger, fond: creme, couleur: encre),
-        bouton(
-            Icons.checkroom, 'Ma garde-robe', () => _aller(const GardeRobe())),
-        bouton(Icons.camera_alt, 'Ajouter une pièce',
-            () => _aller(const EditionPiece()),
-            fond: citron, couleur: encre, taille: 60),
-        bouton(Icons.star, 'Tenues',
-            () => _aller(EcranTenues(gardeRobe: _pieces))),
-        bouton(Icons.favorite, 'Favoris',
-            () => _aller(EcranTenues(gardeRobe: _pieces, favoris: true))),
-      ]),
-    );
-  }
+  Widget _navigation() => BarreNavigation(
+        actif: Onglet.accueil,
+        onAccueil: _charger,
+        onGardeRobe: () => _aller(const GardeRobe()),
+        onAjouter: () => _aller(const EditionPiece()),
+        onTenues: () => _aller(EcranTenues(gardeRobe: _pieces)),
+        onFavoris: () => _aller(EcranTenues(gardeRobe: _pieces, favoris: true)),
+      );
 }
 
 /// Texte qui défile en boucle, immobile si le système demande moins d'animations.

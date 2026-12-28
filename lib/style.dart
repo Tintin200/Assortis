@@ -15,8 +15,8 @@ TextStyle _police(String famille, double taille, int graisse, Color couleur) =>
         color: couleur,
         height: 1.15,
         fontVariations: [FontVariation('wght', graisse.toDouble())]);
-TextStyle syne(double taille, [Color c = encre]) =>
-    _police('Syne', taille, 800, c);
+TextStyle syne(double taille, [Color c = encre, int graisse = 800]) =>
+    _police('Syne', taille, graisse, c);
 TextStyle sans(double taille, [int graisse = 700, Color c = encre]) =>
     _police('DMSans', taille, graisse, c);
 TextStyle serif(double taille, [Color c = encre]) => TextStyle(
