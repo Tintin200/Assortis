@@ -1,7 +1,7 @@
 import 'package:assortis/detection_type.dart';
 import 'package:assortis/fiche_piece.dart';
 import 'package:assortis/models/piece.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

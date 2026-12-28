@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'couleurs.dart';
@@ -11,40 +11,8 @@ import 'edition_piece.dart';
 import 'fiche_piece.dart';
 import 'garde_robe.dart';
 import 'models/piece.dart';
+import 'style.dart';
 import 'tenues.dart';
-
-const _creme = Color(0xFFF3EEE4);
-const _encre = Color(0xFF121014);
-const _citron = Color(0xFFD4FF3F);
-const _violet = Color(0xFF5B3BFF);
-const _rose = Color(0xFFFF8FD0);
-
-// Polices variables : le poids passe par l'axe "wght", fontWeight seul ne suffit pas.
-TextStyle _police(String famille, double taille, int graisse, Color couleur) =>
-    TextStyle(
-        fontFamily: famille,
-        fontSize: taille,
-        color: couleur,
-        height: 1.15,
-        fontVariations: [FontVariation('wght', graisse.toDouble())]);
-TextStyle _syne(double taille, [Color c = _encre]) =>
-    _police('Syne', taille, 800, c);
-TextStyle _sans(double taille, [int graisse = 700, Color c = _encre]) =>
-    _police('DMSans', taille, graisse, c);
-TextStyle _serif(double taille, [Color c = _encre]) => TextStyle(
-    fontFamily: 'InstrumentSerif',
-    fontStyle: FontStyle.italic,
-    fontSize: taille,
-    height: 1,
-    color: c);
-
-/// Bordure encre et ombre pleine décalée, la signature de la maquette.
-BoxDecoration _relief(Color fond, double rayon) => BoxDecoration(
-      color: fond,
-      borderRadius: BorderRadius.circular(rayon),
-      border: Border.all(color: _encre, width: 2),
-      boxShadow: const [BoxShadow(color: _encre, offset: Offset(3, 4))],
-    );
 
 typedef Donnees = (List<Piece>, Set<String>);
 
@@ -104,7 +72,7 @@ class _AccueilState extends State<Accueil> {
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.dark,
         child: Scaffold(
-          backgroundColor: _creme,
+          backgroundColor: creme,
           body: SafeArea(
             child: Stack(children: [
               ListView(
@@ -132,13 +100,13 @@ class _AccueilState extends State<Accueil> {
           Stack(clipBehavior: Clip.none, children: [
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('SALUT ✦',
-                  style: _sans(12, 700, _encre.withOpacity(0.55))
+                  style: sans(12, 700, encre.withOpacity(0.55))
                       .copyWith(letterSpacing: 0.5)),
               const SizedBox(height: 4),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text('On porte\nquoi ?',
-                    style: _syne(54).copyWith(height: 0.9)),
+                    style: syne(54).copyWith(height: 0.9)),
               ),
             ]),
             Positioned(
@@ -147,20 +115,20 @@ class _AccueilState extends State<Accueil> {
               child: Transform.rotate(
                 angle: -0.16,
                 child:
-                    _etiquette(_saison.name.toUpperCase(), _citron, taille: 13),
+                    _etiquette(_saison.name.toUpperCase(), citron, taille: 13),
               ),
             ),
           ]),
           const SizedBox(height: 10),
-          Text('— demande à ton dressing.', style: _serif(21)),
+          Text('— demande à ton dressing.', style: serif(21)),
         ]),
       );
 
   Widget _etiquette(String texte, Color fond, {double taille = 12}) =>
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: _relief(fond, 30),
-        child: Text(texte, style: _sans(taille, 800)),
+        decoration: relief(fond, 30),
+        child: Text(texte, style: sans(taille, 800)),
       );
 
   // shortcut: carte dessinée à la taille de la maquette puis mise à l'échelle ;
@@ -173,7 +141,7 @@ class _AccueilState extends State<Accueil> {
             child: Container(
               width: 364,
               height: 330,
-              decoration: _relief(_violet, 28),
+              decoration: relief(violet, 28),
               child: _tenues.isEmpty ? _sansTenue() : _avecTenue(_tenues[_i]),
             ),
           ),
@@ -186,14 +154,14 @@ class _AccueilState extends State<Accueil> {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('TENUE DU JOUR', style: _sans(12, 800, _citron)),
+              Text('TENUE DU JOUR', style: sans(12, 800, citron)),
               const SizedBox(height: 8),
-              Text('Pas encore\nde tenue', style: _serif(36, Colors.white)),
+              Text('Pas encore\nde tenue', style: serif(36, Colors.white)),
               const SizedBox(height: 12),
               Text(
                   'Ajoute un haut et un bas, ou une robe, '
                   'de saison et aux couleurs accordées.',
-                  style: _sans(14, 500, Colors.white)),
+                  style: sans(14, 500, Colors.white)),
               const SizedBox(height: 24),
               _bouton('AJOUTER UNE PIÈCE', () => _aller(const EditionPiece())),
             ]),
@@ -228,18 +196,18 @@ class _AccueilState extends State<Accueil> {
         right: 14,
         top: 26,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('TENUE DU JOUR', style: _sans(12, 800, _citron)),
+          Text('TENUE DU JOUR', style: sans(12, 800, citron)),
           const SizedBox(height: 8),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text('${neutres ? 'Classique' : 'Éclat'}\n$de',
-                style: _serif(32, Colors.white)),
+                style: serif(32, Colors.white)),
           ),
           const SizedBox(height: 10),
           Text(accord,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: _sans(13, 500, Colors.white)),
+              style: sans(13, 500, Colors.white)),
         ]),
       ),
       Positioned(
@@ -247,7 +215,7 @@ class _AccueilState extends State<Accueil> {
         top: 192,
         child: Transform.rotate(
           angle: 0.1,
-          child: _etiquette(neutres ? 'NEUTRES ✓' : 'ACCORD ✓', _rose),
+          child: _etiquette(neutres ? 'NEUTRES ✓' : 'ACCORD ✓', rose),
         ),
       ),
       Positioned(left: 16, bottom: 12, child: _porterBouton(tenue)),
@@ -256,10 +224,10 @@ class _AccueilState extends State<Accueil> {
           right: 16,
           bottom: 14,
           child: Container(
-            decoration: _relief(Colors.white, 30),
+            decoration: relief(Colors.white, 30),
             child: IconButton(
               tooltip: 'Autre tenue',
-              color: _encre,
+              color: encre,
               icon: const Icon(Icons.shuffle),
               onPressed: () => setState(() => _i = (_i + 1) % _tenues.length),
             ),
@@ -280,11 +248,11 @@ class _AccueilState extends State<Accueil> {
           onTap: action,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 15),
-            decoration: _relief(_citron, 30),
+            decoration: relief(citron, 30),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Text(texte, style: _sans(12, 800)),
+              Text(texte, style: sans(12, 800)),
               const SizedBox(width: 10),
-              Icon(icone, size: 18, color: _encre),
+              Icon(icone, size: 18, color: encre),
             ]),
           ),
         ),
@@ -317,7 +285,7 @@ class _AccueilState extends State<Accueil> {
           width: largeur,
           height: hauteur,
           padding: const EdgeInsets.all(7),
-          decoration: _relief(Colors.white, 16),
+          decoration: relief(Colors.white, 16),
           child: Stack(fit: StackFit.expand, children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(10),
@@ -329,8 +297,8 @@ class _AccueilState extends State<Accueil> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                    color: _encre, borderRadius: BorderRadius.circular(20)),
-                child: Text(etiquette, style: _sans(9, 800, _citron)),
+                    color: encre, borderRadius: BorderRadius.circular(20)),
+                child: Text(etiquette, style: sans(9, 800, citron)),
               ),
             ),
           ]),
@@ -348,8 +316,8 @@ class _AccueilState extends State<Accueil> {
         child: OverflowBox(
           maxWidth: MediaQuery.sizeOf(context).width + 60,
           child: Container(
-            color: _encre,
-            child: _Defile(texte: texte, style: _syne(20, _citron)),
+            color: encre,
+            child: _Defile(texte: texte, style: syne(20, citron)),
           ),
         ),
       ),
@@ -364,18 +332,18 @@ class _AccueilState extends State<Accueil> {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text('Dernières entrées', style: _syne(19)),
+                child: Text('Dernières entrées', style: syne(19)),
               ),
             ),
             TextButton(
-              style: TextButton.styleFrom(foregroundColor: _encre),
+              style: TextButton.styleFrom(foregroundColor: encre),
               onPressed: () => _aller(const GardeRobe()),
-              child: Text('TOUT VOIR →', style: _sans(12, 800)),
+              child: Text('TOUT VOIR →', style: sans(12, 800)),
             ),
           ]),
           const SizedBox(height: 6),
           if (_pieces.isEmpty)
-            Text('Ton dressing est vide.', style: _serif(20))
+            Text('Ton dressing est vide.', style: serif(20))
           else
             FittedBox(
               child: SizedBox(
@@ -411,7 +379,7 @@ class _AccueilState extends State<Accueil> {
 
   Widget _navigation() {
     Widget bouton(IconData icone, String nom, VoidCallback action,
-            {Color? fond, Color couleur = _creme, double taille = 48}) =>
+            {Color? fond, Color couleur = creme, double taille = 48}) =>
         Container(
           width: taille,
           height: taille,
@@ -425,14 +393,14 @@ class _AccueilState extends State<Accueil> {
     return Container(
       height: 76,
       padding: const EdgeInsets.symmetric(horizontal: 10), // tient à 320 dp
-      decoration: _relief(_encre, 40),
+      decoration: relief(encre, 40),
       child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        bouton(Icons.home, 'Accueil', _charger, fond: _creme, couleur: _encre),
+        bouton(Icons.home, 'Accueil', _charger, fond: creme, couleur: encre),
         bouton(
             Icons.checkroom, 'Ma garde-robe', () => _aller(const GardeRobe())),
         bouton(Icons.camera_alt, 'Ajouter une pièce',
             () => _aller(const EditionPiece()),
-            fond: _citron, couleur: _encre, taille: 60),
+            fond: citron, couleur: encre, taille: 60),
         bouton(Icons.star, 'Tenues',
             () => _aller(EcranTenues(gardeRobe: _pieces))),
         bouton(Icons.favorite, 'Favoris',

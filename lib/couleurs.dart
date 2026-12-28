@@ -63,6 +63,8 @@ const _noms = <String, Color>{
   'jaune': Color(0xFFFFEB3B),
   'vert': Color(0xFF4CAF50),
   'violet': Color(0xFF9C27B0),
+  'bleu ciel': Color(0xFF9AD8FF),
+  'terracotta': Color(0xFFC4532F),
 };
 
 /// Nom français de la couleur connue la plus proche.

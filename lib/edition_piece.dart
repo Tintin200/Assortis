@@ -1,32 +1,38 @@
 import 'dart:io';
 
 import 'package:camera/camera.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import 'package:image_picker/image_picker.dart';
 import 'package:google_mlkit_subject_segmentation/google_mlkit_subject_segmentation.dart';
 
 import 'couleurs.dart';
 import 'db.dart';
 import 'detection_type.dart';
 import 'models/piece.dart';
+import 'vue_camera.dart';
+import 'vue_details.dart';
 
 // Couleurs proposées en plus de celle détectée sur la photo, si la détection se trompe.
 const _palette = <Color>[
-  Colors.black,
+  // Celles de la maquette d'abord, puis les autres teintes courantes.
+  Color(0xFF121014), // noir
   Colors.white,
-  Colors.grey,
-  Color(0xFF1E3A5F),
+  Color(0xFF9E9E9E), // gris
+  Color(0xFF1E2A47), // marine
+  Color(0xFF9AD8FF), // bleu ciel
+  Color(0xFFC4532F), // terracotta
+  Color(0xFF5B3BFF), // violet
   Colors.blue,
   Colors.red,
   Colors.pink,
   Colors.orange,
   Colors.yellow,
   Colors.green,
-  Color(0xFF6B4F2A),
-  Color(0xFFD8C3A5),
-  Colors.purple,
+  Color(0xFF6B4F2A), // marron
+  Color(0xFFD8C3A5), // beige
 ];
 
 /// Ajout (photo puis formulaire) ou modification d'une pièce existante. Renvoie la pièce enregistrée, ou null.
@@ -49,6 +55,11 @@ class _EditionPieceState extends State<EditionPiece> {
       widget.piece != null; // choisi à la main : ne plus le deviner
   bool _typeInconnu = false;
   Color? _couleurDetectee;
+  late bool _valide =
+      widget.piece != null; // résultat accepté : on passe au formulaire
+  bool _capture = false; // évite deux prises en même temps
+  bool _flash = false;
+  String? _derniere; // photo de la dernière pièce, pour le bouton galerie
 
   late PieceType _type = widget.piece?.type ?? PieceType.haut;
   late Color _couleur = Color(widget.piece?.couleur ?? _palette.first.value);
@@ -59,6 +70,18 @@ class _EditionPieceState extends State<EditionPiece> {
   void initState() {
     super.initState();
     if (_photo == null) _ouvrirCamera();
+    _chargerVignette();
+  }
+
+  Future<void> _chargerVignette() async {
+    try {
+      final pieces = await Db.toutes();
+      if (mounted && pieces.isNotEmpty) {
+        setState(() => _derniere = pieces.first.photoPath);
+      }
+    } catch (e) {
+      debugPrint('Vignette indisponible : $e'); // l'icône galerie reste
+    }
   }
 
   Future<void> _ouvrirCamera() async {
@@ -70,6 +93,8 @@ class _EditionPieceState extends State<EditionPiece> {
       final c = CameraController(cameras.first, ResolutionPreset.high,
           enableAudio: false);
       await c.initialize();
+      // Le plugin démarre en flash automatique.
+      await c.setFlashMode(FlashMode.off).catchError((_) {});
       if (!mounted) return c.dispose();
       setState(() => _camera = c);
     } on CameraException catch (e) {
@@ -77,8 +102,48 @@ class _EditionPieceState extends State<EditionPiece> {
     }
   }
 
-  Future<void> _prendre() async {
-    final photo = await _camera!.takePicture();
+  Future<void> _prendre() => _recevoir(() => _camera!.takePicture());
+
+  Future<void> _galerie() => _recevoir(() => ImagePicker()
+      .pickImage(source: ImageSource.gallery, maxWidth: 1600, maxHeight: 1600));
+
+  Future<void> _recevoir(Future<XFile?> Function() source) async {
+    if (_capture) return;
+    _capture = true;
+    try {
+      final photo = await source();
+      if (photo != null && mounted) await _analyser(photo);
+    } catch (e) {
+      debugPrint('Photo impossible : $e');
+      if (mounted) {
+        setState(() => _analyse = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Impossible de lire la photo.')));
+      }
+    } finally {
+      _capture = false;
+    }
+  }
+
+  Future<void> _basculerFlash() async {
+    try {
+      await _camera!.setFlashMode(_flash ? FlashMode.off : FlashMode.always);
+      if (mounted) setState(() => _flash = !_flash);
+    } on CameraException catch (e) {
+      debugPrint('Flash indisponible : ${e.code}');
+    }
+  }
+
+  void _reprendre() {
+    _jeterPhoto();
+    setState(() {
+      _photo = null;
+      _valide = false;
+    });
+    if (_camera == null) _ouvrirCamera();
+  }
+
+  Future<void> _analyser(XFile photo) async {
     // La photo du plugin est en cache : on la copie dans le dossier de l'app pour qu'elle survive.
     final dossier = Directory(
         p.join((await getApplicationDocumentsDirectory()).path, 'pieces'));
@@ -94,6 +159,7 @@ class _EditionPieceState extends State<EditionPiece> {
     setState(() {
       _photo = chemin;
       _analyse = true;
+      _valide = false;
     });
     final png = await _detourer(chemin);
     if (!mounted) {
@@ -194,117 +260,103 @@ class _EditionPieceState extends State<EditionPiece> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-            title: Text(
-                widget.piece == null ? 'Nouvelle pièce' : 'Modifier la pièce')),
-        body: _photo != null ? _formulaire() : _apercu(),
+  Widget build(BuildContext context) {
+    final titre = widget.piece == null ? 'Nouvelle pièce' : 'Modifier la pièce';
+    if (_photo != null && _valide) {
+      // Pour une nouvelle pièce, « retour » revient à l'étape 1 sans rien perdre.
+      return PopScope(
+        canPop: widget.piece != null,
+        onPopInvokedWithResult: (sorti, _) {
+          if (!sorti) setState(() => _valide = false);
+        },
+        child: _details(),
       );
-
-  Widget _apercu() {
-    if (_erreur != null) {
-      return Center(child: Text('Caméra indisponible : $_erreur'));
     }
-    if (_camera == null) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    return Stack(alignment: Alignment.bottomCenter, children: [
-      Center(child: CameraPreview(_camera!)),
-      Padding(
-        padding: const EdgeInsets.all(24),
-        child: FloatingActionButton.large(
-          onPressed: _prendre,
-          tooltip: 'Prendre la photo',
-          child: const Icon(Icons.camera),
-        ),
-      ),
-    ]);
+    return VueCamera(
+      titre: titre,
+      etape: _photo == null
+          ? EtapeCamera.visee
+          : _analyse
+              ? EtapeCamera.analyse
+              : EtapeCamera.resultat,
+      apercu: _apercu(),
+      vignette: _derniere == null
+          ? null
+          : Image.file(File(_derniere!), fit: BoxFit.cover),
+      type: _type,
+      couleur: _couleur,
+      detoure: _detoure,
+      flash: _flash,
+      onFermer: () => Navigator.maybePop(context),
+      onDeclencher: _camera == null ? null : _prendre,
+      onGalerie: _galerie,
+      onFlash: _camera == null ? null : _basculerFlash,
+      onReprendre: _reprendre,
+      onContinuer: () => setState(() => _valide = true),
+    );
   }
 
-  Widget _formulaire() =>
-      ListView(padding: const EdgeInsets.all(16), children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: Image.file(File(_photo!), height: 240, fit: BoxFit.cover),
+  Widget _apercu() {
+    if (_photo != null) {
+      return Padding(
+        padding: const EdgeInsets.all(12),
+        child: Image.file(File(_photo!), fit: BoxFit.contain),
+      );
+    }
+    if (_erreur != null) {
+      return Center(
+          child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Text(
+            'Caméra indisponible : $_erreur\nImporte depuis la galerie.',
+            textAlign: TextAlign.center),
+      ));
+    }
+    final taille = _camera?.value.previewSize;
+    if (taille == null) return const Center(child: CircularProgressIndicator());
+    // Remplit le cadre sans déformer ; l'aperçu est en paysage, l'écran en portrait.
+    return FittedBox(
+      fit: BoxFit.cover,
+      clipBehavior: Clip.hardEdge,
+      child: SizedBox(
+          width: taille.height,
+          height: taille.width,
+          child: CameraPreview(_camera!)),
+    );
+  }
+
+  Widget _details() => VueDetails(
+        etape: widget.piece == null ? 'ÉTAPE 2/2' : 'MODIFICATION',
+        labelBouton:
+            widget.piece == null ? 'AJOUTER AU DRESSING' : 'ENREGISTRER',
+        photo: Padding(
+          padding: const EdgeInsets.all(6),
+          child: Image.file(File(_photo!), fit: BoxFit.contain),
         ),
-        TextButton.icon(
-          onPressed: _analyse
-              ? null
-              : () {
-                  _jeterPhoto();
-                  setState(() => _photo = null);
-                  if (_camera == null) _ouvrirCamera();
-                },
-          icon: const Icon(Icons.refresh),
-          label: const Text('Reprendre'),
-        ),
-        if (_analyse)
-          const Row(children: [
-            CircularProgressIndicator(),
-            SizedBox(width: 12),
-            Text('Détourage, détection de la couleur et du type…'),
-          ])
-        else if (!_detoure)
-          const Text('Détourage impossible, photo gardée telle quelle. '
-              '(Le modèle ML Kit se télécharge au premier usage : réessayez dans un moment.)'),
-        DropdownButtonFormField<PieceType>(
-          value: _type,
-          decoration: InputDecoration(
-              labelText: 'Type',
-              helperText: _typeInconnu
-                  ? 'Type non reconnu : vérifiez ce choix.'
-                  : null),
-          items: [
-            for (final t in PieceType.values)
-              DropdownMenuItem(value: t, child: Text(t.name))
-          ],
-          onChanged: (t) => setState(() {
-            _type = t!;
-            _typeChoisi = true;
-            _typeInconnu = false;
-          }),
-        ),
-        const SizedBox(height: 16),
-        Text(_couleurDetectee != null
-            ? 'Couleur (la première est détectée sur la photo)'
-            : 'Couleur'),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          // Comparées par valeur : Colors.blue != Color(0xFF2196F3) (types différents).
-          for (final c in {
+        type: _type,
+        typeInconnu: _typeInconnu,
+        couleur: _couleur,
+        // Comparées par valeur : Colors.blue != Color(0xFF2196F3) (types différents).
+        couleurs: [
+          for (final valeur in {
             if (_couleurDetectee != null) _couleurDetectee!.value,
             if (widget.piece != null) widget.piece!.couleur,
             for (final c in _palette) c.value,
           })
-            GestureDetector(
-              onTap: () => setState(() => _couleur = Color(c)),
-              child: CircleAvatar(
-                radius: 18,
-                backgroundColor: c == _couleur.value
-                    ? Theme.of(context).colorScheme.primary
-                    : Colors.black26,
-                child: CircleAvatar(radius: 15, backgroundColor: Color(c)),
-              ),
-            ),
-        ]),
-        const SizedBox(height: 16),
-        const Text('Saisons (aucune = toutes)'),
-        Wrap(spacing: 8, children: [
-          for (final s in Saison.values)
-            FilterChip(
-              label: Text(s.name),
-              selected: _saisons.contains(s),
-              onSelected: (on) =>
-                  setState(() => on ? _saisons.add(s) : _saisons.remove(s)),
-            ),
-        ]),
-        TextField(
-          controller: _tags,
-          decoration: const InputDecoration(
-              labelText: 'Tags (séparés par des virgules)'),
-        ),
-        const SizedBox(height: 24),
-        FilledButton(
-            onPressed: _analyse ? null : _enregistrer,
-            child: const Text('Enregistrer')),
-      ]);
+            Color(valeur)
+        ],
+        saisons: _saisons,
+        tags: _tags,
+        onRetour: () => Navigator.maybePop(context),
+        onReprendre: widget.piece == null ? null : _reprendre,
+        onType: (t) => setState(() {
+          _type = t;
+          _typeChoisi = true;
+          _typeInconnu = false;
+        }),
+        onSaison: (s) => setState(
+            () => _saisons.contains(s) ? _saisons.remove(s) : _saisons.add(s)),
+        onCouleur: (c) => setState(() => _couleur = c),
+        onEnregistrer: _enregistrer,
+      );
 }
