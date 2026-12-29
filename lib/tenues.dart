@@ -62,6 +62,24 @@ List<List<Piece>> tenues(List<Piece> gardeRobe, Saison saison,
   return resultat..shuffle(hasard);
 }
 
+String nomSaison(Saison s) => s == Saison.ete ? 'été' : s.name;
+
+bool estClassique(List<Piece> tenue) =>
+    tenue.every((p) => estNeutre(Color(p.couleur)));
+
+/// « Classique d’hiver », ou juste « Classique » sans saison.
+String titreTenue(List<Piece> tenue, Saison? saison,
+        {String separateur = ' '}) =>
+    [
+      estClassique(tenue) ? 'Classique' : 'Éclat',
+      if (saison != null)
+        '${saison == Saison.printemps ? 'de ' : 'd’'}${nomSaison(saison)}',
+    ].join(separateur);
+
+/// Noms des couleurs de la tenue, sans doublon.
+List<String> couleursTenue(List<Piece> tenue) =>
+    {for (final p in tenue) nomCouleur(Color(p.couleur))}.toList();
+
 /// Identifie une tenue par ses pièces, quel que soit leur ordre.
 String cleTenue(List<Piece> tenue) =>
     (tenue.map((p) => p.id!).toList()..sort()).join(',');

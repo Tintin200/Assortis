@@ -6,6 +6,7 @@ const encre = Color(0xFF121014);
 const citron = Color(0xFFD4FF3F);
 const violet = Color(0xFF5B3BFF);
 const rose = Color(0xFFFF8FD0);
+const ciel = Color(0xFFA3D4FF);
 
 // Polices variables : le poids passe par l'axe "wght", fontWeight seul ne suffit pas.
 TextStyle _police(String famille, double taille, int graisse, Color couleur) =>

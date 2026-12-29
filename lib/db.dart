@@ -6,7 +6,11 @@ import 'models/piece.dart';
 // Une tenue favorite = les ids de ses pièces, triés et séparés par des virgules (voir cleTenue).
 const _createFavoris = 'CREATE TABLE favoris (piece_ids TEXT PRIMARY KEY)';
 
+typedef Donnees = (List<Piece> pieces, Set<String> favoris);
+
 class Db {
+  static Future<Donnees> donnees() async => (await toutes(), await favoris());
+
   static Database? _db;
 
   static Future<Database> get _instance async => _db ??= await openDatabase(

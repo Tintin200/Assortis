@@ -17,11 +17,7 @@ typedef _Portant = ({String titre, Set<PieceType> types, Color couleur});
 
 const _portants = <_Portant>[
   (titre: 'Hauts', types: {PieceType.haut}, couleur: citron),
-  (
-    titre: 'Bas & robes',
-    types: {PieceType.bas, PieceType.robe},
-    couleur: Color(0xFFA3D4FF)
-  ),
+  (titre: 'Bas & robes', types: {PieceType.bas, PieceType.robe}, couleur: ciel),
   (
     titre: 'Pieds & sacs',
     types: {PieceType.chaussures, PieceType.accessoire},
@@ -104,9 +100,8 @@ class _GardeRobeState extends State<GardeRobe> {
                 onAccueil: () => Navigator.popUntil(context, (r) => r.isFirst),
                 onGardeRobe: () => setState(() => _filtre = {}),
                 onAjouter: () => _aller(const EditionPiece()),
-                onTenues: () => _aller(EcranTenues(gardeRobe: pieces)),
-                onFavoris: () =>
-                    _aller(EcranTenues(gardeRobe: pieces, favoris: true)),
+                onTenues: () => _aller(const EcranTenues()),
+                onFavoris: () => _aller(const EcranTenues(favoris: true)),
               ),
             ),
           ]),
@@ -162,7 +157,9 @@ class _GardeRobeState extends State<GardeRobe> {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: _marge - 2),
         child: Row(children: [
-          _pastille('TOUT', _filtre.isEmpty, {}),
+          Pastille('TOUT',
+              active: _filtre.isEmpty,
+              onTap: () => setState(() => _filtre = {})),
           for (final t in const [
             PieceType.haut,
             PieceType.bas,
@@ -172,29 +169,11 @@ class _GardeRobeState extends State<GardeRobe> {
             PieceType.accessoire,
           ]) ...[
             const SizedBox(width: 8),
-            _pastille(_pluriel(t).toUpperCase(), _filtre.contains(t), {t}),
+            Pastille(_pluriel(t).toUpperCase(),
+                active: _filtre.contains(t),
+                onTap: () => setState(() => _filtre = {t})),
           ],
         ]),
-      );
-
-  Widget _pastille(String texte, bool active, Set<PieceType> filtre) =>
-      Semantics(
-        button: true,
-        selected: active,
-        child: GestureDetector(
-          onTap: () => setState(() => _filtre = filtre),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 10),
-            decoration: BoxDecoration(
-              color: active ? encre : Colors.white,
-              borderRadius: BorderRadius.circular(30),
-              border: Border.all(color: encre, width: 2),
-            ),
-            child: Text(texte,
-                style: sans(12, 800, active ? citron : encre)
-                    .copyWith(letterSpacing: 0.5)),
-          ),
-        ),
       );
 
   List<Widget> _rayons(List<Piece> pieces) {

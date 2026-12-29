@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'composants.dart';
-import 'couleurs.dart';
 import 'db.dart';
 import 'ecran_tenues.dart';
 import 'edition_piece.dart';
@@ -15,14 +14,9 @@ import 'models/piece.dart';
 import 'style.dart';
 import 'tenues.dart';
 
-typedef Donnees = (List<Piece>, Set<String>);
-
-Future<Donnees> _depuisLaBase() async =>
-    (await Db.toutes(), await Db.favoris());
-
 class Accueil extends StatefulWidget {
   final Future<Donnees> Function() charger;
-  const Accueil({super.key, this.charger = _depuisLaBase});
+  const Accueil({super.key, this.charger = Db.donnees});
 
   @override
   State<Accueil> createState() => _AccueilState();
@@ -115,21 +109,14 @@ class _AccueilState extends State<Accueil> {
               top: 2,
               child: Transform.rotate(
                 angle: -0.16,
-                child:
-                    _etiquette(_saison.name.toUpperCase(), citron, taille: 13),
+                child: Etiquette(nomSaison(_saison).toUpperCase(), citron,
+                    taille: 13),
               ),
             ),
           ]),
           const SizedBox(height: 10),
           Text('— demande à ton dressing.', style: serif(21)),
         ]),
-      );
-
-  Widget _etiquette(String texte, Color fond, {double taille = 12}) =>
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: relief(fond, 30),
-        child: Text(texte, style: sans(taille, 800)),
       );
 
   // shortcut: carte dessinée à la taille de la maquette puis mise à l'échelle ;
@@ -169,17 +156,11 @@ class _AccueilState extends State<Accueil> {
       );
 
   Widget _avecTenue(List<Piece> tenue) {
-    final neutres = tenue.every((p) => estNeutre(Color(p.couleur)));
-    final noms = {for (final p in tenue) nomCouleur(Color(p.couleur))}.toList();
+    final neutres = estClassique(tenue);
+    final noms = couleursTenue(tenue);
     final accord = noms.length == 1
         ? noms.single
         : '${noms.sublist(0, noms.length - 1).join(', ')} & ${noms.last}';
-    final de = switch (_saison) {
-      Saison.ete => 'd’été',
-      Saison.automne => 'd’automne',
-      Saison.hiver => 'd’hiver',
-      Saison.printemps => 'de printemps',
-    };
     return Stack(clipBehavior: Clip.none, children: [
       Positioned(
         left: 6,
@@ -201,7 +182,7 @@ class _AccueilState extends State<Accueil> {
           const SizedBox(height: 8),
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text('${neutres ? 'Classique' : 'Éclat'}\n$de',
+            child: Text(titreTenue(tenue, _saison, separateur: '\n'),
                 style: serif(32, Colors.white)),
           ),
           const SizedBox(height: 10),
@@ -216,7 +197,7 @@ class _AccueilState extends State<Accueil> {
         top: 192,
         child: Transform.rotate(
           angle: 0.1,
-          child: _etiquette(neutres ? 'NEUTRES ✓' : 'ACCORD ✓', rose),
+          child: Etiquette(neutres ? 'NEUTRES ✓' : 'ACCORD ✓', rose),
         ),
       ),
       Positioned(left: 16, bottom: 12, child: _porterBouton(tenue)),
@@ -348,8 +329,8 @@ class _AccueilState extends State<Accueil> {
         onAccueil: _charger,
         onGardeRobe: () => _aller(const GardeRobe()),
         onAjouter: () => _aller(const EditionPiece()),
-        onTenues: () => _aller(EcranTenues(gardeRobe: _pieces)),
-        onFavoris: () => _aller(EcranTenues(gardeRobe: _pieces, favoris: true)),
+        onTenues: () => _aller(const EcranTenues()),
+        onFavoris: () => _aller(const EcranTenues(favoris: true)),
       );
 }
 

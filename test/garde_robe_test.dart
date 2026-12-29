@@ -1,7 +1,9 @@
 import 'dart:io';
 
+import 'package:assortis/composants.dart';
 import 'package:assortis/garde_robe.dart';
 import 'package:assortis/models/piece.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -34,8 +36,9 @@ void main() {
         Piece(
             id: i + 1, type: type, couleur: 0xFF000000, photoPath: 'absente$i')
     ];
-    await t
-        .pumpWidget(MaterialApp(home: GardeRobe(charger: () async => pieces)));
+    await t.pumpWidget(MaterialApp(
+        scrollBehavior: const DefilementPartout(),
+        home: GardeRobe(charger: () async => pieces)));
     await t.pump();
   }
 
@@ -86,6 +89,17 @@ void main() {
     await t.pump();
     expect(find.textContaining('Rien sur ce portant'), findsOneWidget);
   });
+
+  for (final pointeur in [PointerDeviceKind.touch, PointerDeviceKind.mouse]) {
+    testWidgets('les filtres glissent (${pointeur.name})', (t) async {
+      await afficher(t, []);
+      await t.pumpAndSettle();
+      final avant = t.getCenter(find.text('BAS')).dx;
+      await t.drag(find.text('BAS'), const Offset(-150, 0), kind: pointeur);
+      await t.pumpAndSettle();
+      expect(t.getCenter(find.text('BAS')).dx, lessThan(avant - 50));
+    });
+  }
 
   // Un débordement de mise en page fait échouer le test.
   for (final taille in const [Size(411, 890), Size(320, 640)]) {
