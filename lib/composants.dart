@@ -183,3 +183,81 @@ class BarreNavigation extends StatelessWidget {
     );
   }
 }
+
+/// Rond rose avec l'initiale, ou une silhouette sans nom.
+class Avatar extends StatelessWidget {
+  final String? nom;
+  final double taille;
+  const Avatar({super.key, required this.nom, required this.taille});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: taille,
+        height: taille,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+            color: rose,
+            shape: BoxShape.circle,
+            border: Border.all(color: encre, width: 2)),
+        child: nom == null
+            ? Icon(Icons.person, size: taille * 0.6, color: encre)
+            : MediaQuery.withNoTextScaling(
+                child: Text(nom!.characters.first.toUpperCase(),
+                    style: syne(taille * 0.42, encre, 700))),
+      );
+}
+
+/// Style commun des champs de saisie.
+InputDecoration champ(String nom) {
+  OutlineInputBorder bord(Color c, [double epaisseur = 2]) =>
+      OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide(color: c, width: epaisseur));
+  const rouge = Color(0xFFB3261E);
+  return InputDecoration(
+    labelText: nom,
+    labelStyle: sans(14, 500),
+    errorStyle: sans(12, 700, rouge),
+    filled: true,
+    fillColor: Colors.white,
+    enabledBorder: bord(encre),
+    focusedBorder: bord(violet, 3),
+    errorBorder: bord(rouge),
+    focusedErrorBorder: bord(rouge, 3),
+  );
+}
+
+/// Bouton sur toute la largeur, avec icône facultative.
+class BoutonLarge extends StatelessWidget {
+  final String texte;
+  final Widget? icone;
+  final Color fond, encreTexte;
+  final VoidCallback? onTap;
+  const BoutonLarge(
+      {super.key,
+      required this.texte,
+      required this.fond,
+      required this.onTap,
+      this.icone,
+      this.encreTexte = encre});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        enabled: onTap != null,
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+            decoration: relief(fond, 30),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              if (icone case final icone?) ...[
+                icone,
+                const SizedBox(width: 10)
+              ],
+              Flexible(child: Text(texte, style: sans(14, 800, encreTexte))),
+            ]),
+          ),
+        ),
+      );
+}

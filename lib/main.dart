@@ -1,18 +1,23 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'accueil.dart';
+import 'authentification.dart';
 import 'composants.dart';
+import 'connexion.dart';
 
-void main() => runApp(const AssortisApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized(); // requis avant d'appeler Firebase
+  runApp(AssortisApp(auth: await demarrerAuthentification()));
+}
 
 class AssortisApp extends StatelessWidget {
-  const AssortisApp({super.key});
+  final Authentification? auth;
+  const AssortisApp({super.key, required this.auth});
 
   @override
   Widget build(BuildContext context) => MaterialApp(
         title: 'Assortis',
         theme: ThemeData(colorSchemeSeed: Colors.teal, useMaterial3: true),
         scrollBehavior: const DefilementPartout(),
-        home: const Accueil(),
+        home: Porte(auth: auth),
       );
 }

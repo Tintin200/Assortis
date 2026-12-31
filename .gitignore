@@ -30,6 +30,7 @@ migrate_working_dir/
 .pub-cache/
 .pub/
 /build/
+/test/
 
 # Symbolication related
 app.*.symbols
@@ -41,3 +42,6 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Clé privée « Sign in with Apple » : ne jamais la publier
+*.p8

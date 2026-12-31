@@ -16,7 +16,10 @@ import 'tenues.dart';
 
 class Accueil extends StatefulWidget {
   final Future<Donnees> Function() charger;
-  const Accueil({super.key, this.charger = Db.donnees});
+  final String? nom; // prénom de la personne connectée
+  final Future<void> Function()? onCompte; // ouvre le profil
+  const Accueil(
+      {super.key, this.charger = Db.donnees, this.nom, this.onCompte});
 
   @override
   State<Accueil> createState() => _AccueilState();
@@ -94,9 +97,7 @@ class _AccueilState extends State<Accueil> {
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Stack(clipBehavior: Clip.none, children: [
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('SALUT ✦',
-                  style: sans(12, 700, encre.withOpacity(0.55))
-                      .copyWith(letterSpacing: 0.5)),
+              _salut(),
               const SizedBox(height: 4),
               FittedBox(
                 fit: BoxFit.scaleDown,
@@ -118,6 +119,38 @@ class _AccueilState extends State<Accueil> {
           Text('— demande à ton dressing.', style: serif(21)),
         ]),
       );
+
+  Widget _salut() {
+    final gris = encre.withOpacity(0.55);
+    final nom = widget.nom;
+    final texte = Text('SALUT ✦${nom == null ? '' : ' ${nom.toUpperCase()}'}',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: sans(12, 700, gris).copyWith(letterSpacing: 0.5));
+    if (widget.onCompte == null) return texte;
+    return Padding(
+      padding: const EdgeInsets.only(right: 90), // place de la saison
+      child: Semantics(
+        button: true,
+        label: 'Mon profil',
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () async {
+            await widget.onCompte!();
+            if (mounted) _charger(); // les pièces ont pu changer
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Avatar(nom: nom, taille: 30),
+              const SizedBox(width: 8),
+              Flexible(child: texte),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
 
   // shortcut: carte dessinée à la taille de la maquette puis mise à l'échelle ;
   // le texte n'y suit pas la taille de police du système. À refaire en flexible si besoin.

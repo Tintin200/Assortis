@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "127345155061",
+    "project_id": "assortis-ded3d",
+    "storage_bucket": "assortis-ded3d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:127345155061:android:417d687a9fd6b404f75ebc",
+        "android_client_info": {
+          "package_name": "org.assortis.assortis"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "127345155061-3arms3t22f9kko3aqc6rhsg77setmonp.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "org.assortis.assortis",
+            "certificate_hash": "d563ce41990f7d9f1e69e65e7964c9b8fe84d849"
+          }
+        },
+        {
+          "client_id": "127345155061-le8i8l953g6tieesgu3pbfsmb7srqh9c.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbqN7dK3tb-lUx4KnnArEbENhdRKitwiQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "127345155061-le8i8l953g6tieesgu3pbfsmb7srqh9c.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
